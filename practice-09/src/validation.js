@@ -1,6 +1,7 @@
 import { ApiError } from './errors.js';
 
 const ALLOWED_FILTERS = new Set(['completed', 'priority', 'categoryId', 'q']);
+const ALLOWED_PRIORITIES = new Set(['low', 'medium', 'high']);
 
 function invalidQuery(message) {
   throw new ApiError(400, 'INVALID_QUERY', message);
@@ -40,7 +41,7 @@ export function parseFilters(searchParams) {
   const priorityRaw = getSingle('priority');
   let priority = null;
   if (priorityRaw !== undefined) {
-    if (!['low', 'medium', 'high'].includes(priorityRaw)) {
+    if (!ALLOWED_PRIORITIES.has(priorityRaw)) {
       invalidQuery('Некорректный приоритет.');
     }
     priority = priorityRaw;
@@ -62,4 +63,35 @@ export function parseFilters(searchParams) {
   }
 
   return { completed, priority, categoryId, q };
+}
+
+// KR3 задание 4: проверка тела POST /api/tasks.
+export function validateTaskDraft(raw) {
+  const errors = {};
+  const body = raw && typeof raw === 'object' ? raw : {};
+
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  if (!title) {
+    errors.title = 'Название обязательно и не должно состоять только из пробелов.';
+  } else if (title.length > 100) {
+    errors.title = 'Название не должно превышать 100 символов.';
+  }
+
+  if (!ALLOWED_PRIORITIES.has(body.priority)) {
+    errors.priority = 'Приоритет должен быть low, medium или high.';
+  }
+
+  if (!Number.isInteger(body.categoryId) || body.categoryId <= 0) {
+    errors.categoryId = 'categoryId должен быть положительным целым числом.';
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    value: {
+      title,
+      priority: body.priority,
+      categoryId: body.categoryId,
+    },
+    errors,
+  };
 }

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { ApiError } from './errors.js';
-import { parsePositiveId, parseFilters } from './validation.js';
+import { parsePositiveId, parseFilters, validateTaskDraft } from './validation.js';
 
 export function createRouter(store) {
   const router = Router({ caseSensitive: true });
@@ -21,10 +21,7 @@ export function createRouter(store) {
 
     res.json({
       data,
-      meta: {
-        total: data.length,
-        filters,
-      },
+      meta: { total: data.length, filters },
     });
   });
 
@@ -42,15 +39,37 @@ export function createRouter(store) {
     res.json({ data: task });
   });
 
-  const methodNotAllowed = (req, res, next) => {
+  // KR3 задание 4: POST /api/tasks с серверной валидацией.
+  router.post('/tasks', (req, res) => {
+    const result = validateTaskDraft(req.body);
+
+    if (!result.valid) {
+      throw new ApiError(
+        400,
+        'INVALID_BODY',
+        'Некорректные данные задачи.',
+        result.errors,
+      );
+    }
+
+    const task = store.addTask(result.value);
+    res.status(201).json({ data: task });
+  });
+
+  const readOnly405 = (req, res, next) => {
     res.set('Allow', 'GET, HEAD, OPTIONS');
     next(new ApiError(405, 'METHOD_NOT_ALLOWED', 'Метод не поддерживается.'));
   };
 
-  router.all('/health', methodNotAllowed);
-  router.all('/categories', methodNotAllowed);
-  router.all('/tasks', methodNotAllowed);
-  router.all('/tasks/:id', methodNotAllowed);
+  const tasks405 = (req, res, next) => {
+    res.set('Allow', 'GET, HEAD, OPTIONS, POST');
+    next(new ApiError(405, 'METHOD_NOT_ALLOWED', 'Метод не поддерживается.'));
+  };
+
+  router.all('/health', readOnly405);
+  router.all('/categories', readOnly405);
+  router.all('/tasks', tasks405);
+  router.all('/tasks/:id', readOnly405);
 
   return router;
 }

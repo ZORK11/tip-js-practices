@@ -8,6 +8,7 @@ export function createApp({ store = createStore() } = {}) {
   app.disable('x-powered-by');
   app.disable('etag');
   app.set('case sensitive routing', true);
+
   app.use((req, res, next) => {
     res.set({
       'Access-Control-Allow-Origin': '*',
@@ -19,8 +20,14 @@ export function createApp({ store = createStore() } = {}) {
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
   });
+
+  app.use(express.json());
+
   app.use('/api', createRouter(store));
-  app.use((req, res, next) => next(new ApiError(404, 'ROUTE_NOT_FOUND', 'Маршрут не найден.')));
+
+  app.use((req, res, next) =>
+    next(new ApiError(404, 'ROUTE_NOT_FOUND', 'Маршрут не найден.')),
+  );
   app.use(errorHandler);
   return app;
 }

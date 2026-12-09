@@ -125,6 +125,13 @@ export function useTaskData({ api, filters }) {
     [api, mutate],
   );
 
+
+  console.log('[useTaskData]', {
+    isLoading: status === 'loading',
+    tasks: snapshot.tasks.length,
+    error,
+  });
+  
   const resetData = useCallback(
     () => mutate(signal => api.resetDemoData({ signal })),
     [api, mutate],
